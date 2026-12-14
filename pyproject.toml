@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 # checks they match.
 dependencies = [
     "click==8.5.1",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "pillow==13.0.0",
     "pillow-heif==1.8.1",
     "pypdfium2==5.15.2",
