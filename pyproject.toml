@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 # Pinned here and in uv.lock only.
 dependencies = [
     "pillow==13.0.0",
-    "pillow-heif==1.8.1",
+    "pillow-heif==1.9.0",
     "pypdfium2==5.15.2",
 ]
 
