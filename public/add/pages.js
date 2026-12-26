@@ -1,9 +1,9 @@
-// Whether a page of a PDF is blank, measured as scripts/fridge.py's `measure`
-// does it, so the page and the import script leave out the same pages.
-// tests/test_add_art.py runs both on the same pixels.
+// Whether a page of a PDF is blank, measured as the retired import script
+// measured it, as the tests pin down: tests/test_add_art.py runs this and the
+// script's `measure` (tests/reference.py) on the same pixels.
 //
-// The page is rendered at most 320 pixels on its long side (as the survey
-// renders it), shrunk to fit 200 × 200 the way Pillow's thumbnail() does,
+// The page is rendered at most 320 pixels on its long side (as the script's
+// survey rendered it), shrunk to fit 200 × 200 the way Pillow's thumbnail() does,
 // then: the paper is the commonest colour (so construction paper counts as
 // paper), "ink" is the share of pixels clearly different from it, and
 // "coloured" is the share of that ink that's clearly coloured.

@@ -1,7 +1,7 @@
 // Add art's modules (public/add/) on their own: the guesses, hashes and blank
-// measure it shares with the import script (tests/test_add_art.py checks
-// those against the script itself), the photo date, and the copy of pdf.js
-// it loads.
+// measure it keeps from the retired import script (tests/test_add_art.py
+// checks those against the script's rules, in tests/reference.py), the photo
+// date, and the copy of pdf.js it loads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -13,7 +13,7 @@ import { photoDate } from '../public/add/exif.js';
 
 const PDFJS_VERSION = '6.5.438';
 
-test('dates in file names, as the import script reads them', () => {
+test('dates in file names, as the import script read them', () => {
   assert.deepEqual(dateIn('2024-05-29 rocket'), ['2024-05-29', 'day']);
   assert.deepEqual(dateIn('PXL_20240529_123456789'), ['2024-05-29', 'day']);
   assert.deepEqual(dateIn('rocket 2024-05'), ['2024-05-15', 'month']);
@@ -23,7 +23,7 @@ test('dates in file names, as the import script reads them', () => {
   assert.equal(dateIn('IMG_1234'), null);
 });
 
-test('titles from file names, as the import script makes them', () => {
+test('titles from file names, as the import script made them', () => {
   assert.equal(titleFrom('2024-05-29_ada_rocket-to-the-moon', 'Ada'), 'Rocket to the moon');
   assert.equal(titleFrom('IMG_1234', 'Ada'), '');
   assert.equal(titleFrom('2025-11-05 Theo Art Bundle kite', 'Theodora'), 'Kite');
@@ -42,6 +42,18 @@ test('source hashes: the file’s, or each page’s for a PDF of several pages',
   assert.equal(await pageHash(fileHash, 2), page2);
   assert.equal(await pieceId(fileHash, 2, 3), page2);
   assert.notEqual(await pieceId(fileHash, 1, 3), fileHash);
+});
+
+// Fixed values, so the fingerprints can't drift even if this and
+// tests/reference.py change together: pieces already on the fridge carry
+// these, and a different one would bring them in again.
+test('source hashes are the ones already on the fridge', async () => {
+  const fileHash = '5a182b33834ae150e51eb591f9df5893415c691f8224e88083dbc61bb88780d4';
+  assert.equal(await sha256(new TextEncoder().encode('made-up file')), fileHash);
+  assert.equal(await pieceId(fileHash, 1, 1), fileHash, 'a picture, or a PDF of one page, is the file');
+  assert.equal(await pieceId(fileHash, 1, 3), '1e7c0ab5c02d5a58a671f831e18a242b0592feb8bfa1b93b1bf0e31778a367da');
+  assert.equal(await pieceId(fileHash, 2, 3), '25b9a22c3ac7b94c7e6c41518e2408ff841684a22fbaa8b8ff15d7fbeda94cee');
+  assert.equal(await pieceId(fileHash, 3, 3), '3d1ebc2d203af2b51aaf2d3af3327c57d1bfbf1f6b0cdfa44154f51d0767aeda');
 });
 
 function page(width, height, paint) {

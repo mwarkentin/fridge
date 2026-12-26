@@ -1,8 +1,10 @@
-"""Add art on the page and the import script must agree, so the fridge never
-gets the same piece twice and both leave out the same blank pages. These run
-the page's own modules (public/add/, through tests/browser_side.mjs and
-Node) and the script on the same files, names and pixels. Kid names here are
-made up; every picture is made here."""
+"""Add art must name, date and title pieces, read photo dates and find blank
+pages as the retired import script did, so the fridge recognises the pieces
+the script brought in and never gets the same piece twice. These run the
+page's own modules (public/add/, through tests/browser_side.mjs and Node)
+and the script's rules (tests/reference.py, copied from it) on the same
+files, names and pixels. Kid names here are made up; every picture is made
+here."""
 
 import json
 import random
@@ -15,8 +17,7 @@ import pypdfium2 as pdfium
 import pytest
 from PIL import Image, ImageDraw
 
-import fridge
-from test_fridge import art_page, document_page, three_page_pdf
+import reference
 
 ROOT = Path(__file__).parent.parent
 NODE = shutil.which("node")
@@ -29,6 +30,23 @@ def browser(tmp_path: Path, **ask) -> dict:
     request.write_text(json.dumps(ask))
     subprocess.run([NODE, str(ROOT / "tests" / "browser_side.mjs"), str(request), str(answer)], check=True, capture_output=True, cwd=ROOT)
     return json.loads(answer.read_text())
+
+
+def art_page(paper="white"):
+    im = Image.new("RGB", (425, 550), paper)
+    d = ImageDraw.Draw(im)
+    for i, colour in enumerate([(216, 52, 44), (44, 111, 198), (244, 197, 27), (61, 155, 63)]):
+        d.ellipse([40 + i * 80, 120 + i * 60, 160 + i * 80, 260 + i * 60], fill=colour)
+    return im
+
+
+def document_page():
+    im = Image.new("RGB", (425, 550), "white")
+    d = ImageDraw.Draw(im)
+    for line in range(30):
+        d.rectangle([40, 60 + line * 15, 380, 66 + line * 15], fill=(30, 30, 30))
+    d.ellipse([30, 10, 70, 50], fill=(30, 90, 200))  # a coloured logo doesn't make it art
+    return im
 
 
 def blank(paper="white"):
@@ -67,7 +85,7 @@ def pdf_of(path: Path, pages: list[Image.Image]) -> Path:
     return path
 
 
-def test_the_page_names_pieces_as_the_script_does(tmp_path):
+def test_the_page_names_pieces_as_the_script_did(tmp_path):
     files = [
         pdf_of(tmp_path / "2024-05-29 scan.pdf", [art_page(), blank(), document_page()]),
         pdf_of(tmp_path / "one page.pdf", [art_page()]),
@@ -79,16 +97,13 @@ def test_the_page_names_pieces_as_the_script_does(tmp_path):
     files += [tmp_path / "IMG_1234.jpg", tmp_path / "rocket.png", tmp_path / "sun.webp"]
     page = browser(tmp_path, files=[str(f) for f in files])["files"]
     for f, seen in zip(files, page):
-        digest = fridge.sha256(f)
+        digest = reference.sha256(f)
         assert seen["hash"] == digest, f.name
-        pages = fridge.survey_file(f)
+        pages = reference.survey_file(f)
         assert seen["count"] == len(pages), f.name
-        assert seen["pieces"] == [fridge.piece_id(digest, p) for p in pages], f.name
-        # And the pieces import makes are among them, by the same names.
-        pieces, _ = fridge.pieces_for(f, digest)
-        assert {h for h, _, _ in pieces} <= set(seen["pieces"]), f.name
-    assert page[1]["pieces"] == [fridge.sha256(files[1])], "a one-page PDF is the file's own hash"
-    assert len(set(page[0]["pieces"])) == 3 and fridge.sha256(files[0]) not in page[0]["pieces"]
+        assert seen["pieces"] == [reference.piece_id(digest, p) for p in pages], f.name
+    assert page[1]["pieces"] == [reference.sha256(files[1])], "a one-page PDF is the file's own hash"
+    assert len(set(page[0]["pieces"])) == 3 and reference.sha256(files[0]) not in page[0]["pieces"]
 
 
 TITLES = [
@@ -142,13 +157,13 @@ DATES = [
 ]
 
 
-def test_the_page_guesses_titles_and_dates_as_the_script_does(tmp_path):
+def test_the_page_guesses_titles_and_dates_as_the_script_did(tmp_path):
     # Not "file.": Python 3.14 gives it the stem "file", and 3.13 "file.". The
     # title is the same either way.
     names = ["rocket.jpg", "Scan 3.PDF", "a.b.c.png", ".hidden", "no extension", "IMG_1234.jpeg"]
     page = browser(tmp_path, titles=TITLES, dates=DATES, stems=names)
-    assert page["titles"] == [fridge.title_from(stem, owner) for stem, owner in TITLES]
-    assert page["dates"] == [list(d) if (d := fridge.date_in(t)) else None for t in DATES]
+    assert page["titles"] == [reference.title_from(stem, owner) for stem, owner in TITLES]
+    assert page["dates"] == [list(d) if (d := reference.date_in(t)) else None for t in DATES]
     assert page["stems"] == [Path(n).stem for n in names]
 
 
@@ -168,7 +183,7 @@ def test_the_page_finds_the_same_blank_pages(tmp_path):
     """The script's measure and the page's on the same renders: the survey's
     320-pixel look at each page, through pdfium."""
     pdf = pdf_of(tmp_path / "pages.pdf", [make() for make in PAGES.values()])
-    pages = fridge.survey_file(pdf)
+    pages = reference.survey_file(pdf)
     pixels = []
     for name, p in zip(PAGES, pages):
         raw = tmp_path / f"{len(pixels)}.rgba"
@@ -193,7 +208,7 @@ def test_the_page_shrinks_pages_as_pillow_does(tmp_path):
         images.append(im)
     seen = browser(tmp_path, pixels=pixels)["measures"]
     for im, s in zip(images, seen):
-        assert s["measure"] == pytest.approx(list(fridge.measure(im)), abs=1e-12), im.size
+        assert s["measure"] == pytest.approx(list(reference.measure(im)), abs=1e-12), im.size
 
 
 def with_exif(original: str | None = None, plain: str | None = None) -> Image.Exif:
@@ -205,7 +220,7 @@ def with_exif(original: str | None = None, plain: str | None = None) -> Image.Ex
     return exif
 
 
-def test_the_page_reads_photo_dates_as_the_script_does(tmp_path):
+def test_the_page_reads_photo_dates_as_the_script_did(tmp_path):
     pillow_heif.register_heif_opener()
     im = art_page()
     cases = {
@@ -227,16 +242,16 @@ def test_the_page_reads_photo_dates_as_the_script_does(tmp_path):
     pdf_of(tmp_path / "scan.pdf", [im])
     paths.append(tmp_path / "scan.pdf")
     seen = browser(tmp_path, photoDates=[str(p) for p in paths])["photoDates"]
-    assert seen == [fridge.photo_date(p) for p in paths]
+    assert seen == [reference.photo_date(p) for p in paths]
     assert seen[:3] == ["2023-06-14", "2022-12-24", None]
     assert seen[5:9] == ["2020-08-09", "2019-10-11", "2018-01-02", "2017-05-06"]
 
 
 def test_a_page_the_page_takes_out_of_a_pdf_is_that_page(tmp_path):
     """The page uploads each page of a multi-page PDF as a PDF of its own, as
-    the script does: the right page, and only it."""
+    the script did: the right page, and only it."""
     assert NODE
-    pdf = three_page_pdf(tmp_path / "scan.pdf")
+    pdf = pdf_of(tmp_path / "scan.pdf", [art_page(), blank(), document_page()])
     script = tmp_path / "extract.mjs"
     script.write_text(
         "import { readFileSync, writeFileSync } from 'node:fs';\n"
@@ -248,7 +263,7 @@ def test_a_page_the_page_takes_out_of_a_pdf_is_that_page(tmp_path):
     )
     out = tmp_path / "page3.pdf"
     subprocess.run([NODE, str(script), str(pdf), str(out)], check=True, capture_output=True, cwd=ROOT)
-    pages = fridge.survey_file(out)
+    pages = reference.survey_file(out)
     assert len(pages) == 1 and pages[0].kind == "plain"
     assert pages[0].size_in == pytest.approx((8.5, 11), abs=0.05)
     assert len(pdfium.PdfDocument(str(out))) == 1

@@ -1,6 +1,6 @@
 # Weekly updates, each version at least two weeks old before it's proposed.
-# A uv update to pyproject.toml also needs the same pin in the header of
-# scripts/fridge.py; a test fails until it's there.
+# uv covers the Python that tests/test_add_art.py uses, pinned only in
+# pyproject.toml and uv.lock.
 version: 2
 updates:
   - package-ecosystem: npm

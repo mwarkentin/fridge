@@ -1,6 +1,6 @@
 // The fridge: a private gallery of the kids' art. This Worker checks who's
-// asking (auth.js), then serves the page (public/), a small JSON API for it
-// and the importer, and the scans themselves from the ART bucket.
+// asking (auth.js), then serves the page (public/), a small JSON API for it,
+// and the scans themselves from the ART bucket.
 
 import { canChangeKid, canSee, identify, isArtistOf, isOwner, kidAddresses, readDigestTo, readFamilies, readNames, sameName, seesEverything, seesFamily, signedInAs, viewable, viewedAs } from './auth.js';
 // The page's own modules, for the email digest: its words and colours are the page's.
@@ -88,7 +88,7 @@ async function api(request, env, who, url) {
   // Changes need a header a form on another site can't send, so a page
   // elsewhere can't post to the fridge with a family member's sign-in.
   if (method !== 'GET' && method !== 'HEAD' && request.headers.get('X-Requested-With') !== 'fridge') {
-    throw new HttpError(403, 'Changes have to come from the fridge’s own page or importer.');
+    throw new HttpError(403, 'Changes have to come from the fridge’s own page.');
   }
   if (method === 'GET' && path === '/api/session') return json(session(env, who));
   if (path === '/api/view-as') return viewAsRoute(request, env, who);
@@ -99,10 +99,10 @@ async function api(request, env, who, url) {
 
   if (!who.canEdit && !who.artist) throw new HttpError(403, 'Only parents can change what’s on the fridge.');
   let m;
-  // What the importer and the survey already know: pieces on the fridge
-  // (`hashes`), and pieces a parent chose not to import (`skipped`). The
-  // importer's, so parents' only.
-  if ((path === '/api/imported' || path === '/api/skipped') && !who.canEdit) throw new HttpError(403, 'Only parents can import.');
+  // What Add art checks a batch against: pieces on the fridge (`hashes`),
+  // and pieces a parent chose to leave out (`skipped`), by fingerprint
+  // (source_hash). Parents' only.
+  if ((path === '/api/imported' || path === '/api/skipped') && !who.canEdit) throw new HttpError(403, 'Only parents can check what’s on the fridge already.');
   if (method === 'GET' && path === '/api/imported') {
     const [imported, skipped] = await env.DB.batch([
       env.DB.prepare('SELECT source_hash FROM pieces WHERE source_hash IS NOT NULL'),
@@ -201,13 +201,13 @@ function viewAs(request, env, who) {
 }
 
 // While viewing as someone, every change is refused here, before any route
-// runs: the only one that goes through is stopping. The importer's routes
-// are refused too, even to read.
+// runs: the only one that goes through is stopping. Add art's checks
+// (/api/imported, /api/skipped) are refused too, even to read.
 function readOnly(request, url, who) {
   const { method } = request;
   if (url.pathname === '/api/view-as' && method === 'DELETE') return;
-  const importer = url.pathname === '/api/imported' || url.pathname === '/api/skipped';
-  if (importer || (method !== 'GET' && method !== 'HEAD')) throw new HttpError(403, `You’re viewing as ${who.viewing.name}; changes are off.`);
+  const checks = url.pathname === '/api/imported' || url.pathname === '/api/skipped';
+  if (checks || (method !== 'GET' && method !== 'HEAD')) throw new HttpError(403, `You’re viewing as ${who.viewing.name}; changes are off.`);
 }
 
 // GET: the people an owner can view as. POST { email, as }: start viewing as
@@ -415,7 +415,7 @@ const keyFor = (id, variant) => `pieces/${id}/${variant}`;
 // multipart/form-data: `meta` (JSON: kid_id, made and the other fields, plus
 // width and height of the display copy, and optionally source_hash and
 // source_name), and three files: `original`, and JPEG `display` and `thumb`
-// copies the importer or the page has already made.
+// copies the page has already made.
 async function addPiece(env, who, request) {
   if (Number(request.headers.get('Content-Length') || 0) > MAX_UPLOAD) throw new HttpError(413, 'That file is too big. The limit is 90 MB.');
   let form;
