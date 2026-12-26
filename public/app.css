@@ -335,7 +335,6 @@ figcaption .t .fav-mark { display: inline-block; vertical-align: -1px; margin-le
 .empty-state { display: grid; justify-items: center; gap: 12px; max-width: 36rem; margin: 0 auto; padding-top: 28px; text-align: center; }
 .empty-state h1 { margin: 0; font: 700 clamp(2rem, 8vw, 2.6rem)/1.1 var(--display); }
 .empty-state p { margin: 0; color: var(--muted); font-weight: 600; }
-.empty-state .cmd { display: block; max-width: 100%; text-align: left; white-space: pre-wrap; padding: 10px 14px; border-radius: 12px; color: var(--ink); }
 .empty-art { width: min(64vw, 240px); height: auto; margin-bottom: 4px; overflow: visible; }
 .empty-art .ink { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .empty-art .door { fill: var(--surface); }

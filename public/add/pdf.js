@@ -71,14 +71,14 @@ export async function render(doc, number, scaleFor) {
 }
 
 // The survey's look at a page: at most 320 pixels on its long side, and
-// never more than a pixel per point (scripts/fridge.py's survey_file).
+// never more than a pixel per point (as the retired import script's survey).
 export const SURVEY = (w, h) => Math.min(1, 320 / Math.max(w, h));
-// The screen-sized copy: as the import script makes it, 200 dpi and at most
+// The screen-sized copy: as the import script made it, 200 dpi and at most
 // 2000 pixels on its long side.
 export const DISPLAY = (w, h) => Math.min(200 / 72, 2000 / Math.max(w, h));
 
 // Page `number` as a PDF of its own: the original for its piece, as the
-// import script uploads it.
+// import script uploaded it.
 export async function extract(doc, number) {
   const bytes = await doc.extractPages([{ document: null, includePages: [number - 1] }]);
   if (!bytes?.length) throw new PdfError('Couldn’t take that page out of its PDF.');

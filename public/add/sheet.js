@@ -3,9 +3,9 @@
 // called), then they go up one after another. app.js loads this the first
 // time Add art opens and hands it what it needs (open(ctx)).
 //
-// It names, dates, splits and leaves out pieces as scripts/fridge.py does
-// (./names.js, ./ids.js, ./pages.js), so a piece added here is "already on
-// the fridge" to the import script, and the other way round.
+// It names, dates, splits and leaves out pieces as the retired import script
+// did (./names.js, ./ids.js, ./pages.js, as the tests pin down), so pieces
+// the script brought in are "already on the fridge" here too.
 
 import { dateIn, stemOf, titleFrom } from './names.js';
 import { pieceId, sha256 } from './ids.js';
@@ -18,16 +18,16 @@ const sheet = $('#add-sheet');
 const input = $('#a-file');
 const list = $('#a-list');
 
-// As the import script: with the copies, under the Worker's 90 MB limit.
+// With the copies, under the Worker's 90 MB limit.
 const MAX_BYTES = 85 * 1024 * 1024;
 const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', heif: 'image/heif', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff', gif: 'image/gif', pdf: 'application/pdf' };
 const PDF = 'application/pdf';
 
 let ctx = null; // from app.js: kids, parent, preview, today, api, esc, icon, avatar, kidStyle, lock, toast, refresh, show
-// What the fridge already has, and skips, are the importer's, so parents'
-// only: an artist adding their own art goes without (the Worker still never
+// What the fridge already has, and skips (/api/imported, /api/skipped), are
+// parents' only: an artist adding their own art goes without (the Worker still never
 // adds a piece twice).
-const importer = () => ctx.parent && !ctx.preview;
+const checks = () => ctx.parent && !ctx.preview;
 let keys = 0;
 let batch = fresh();
 let pdfModule = null;
@@ -122,7 +122,7 @@ function choose(files) {
   batch.files.push(...entries);
   batch.looking += entries.length;
   batch.said = null;
-  if (!batch.known && importer()) askTheFridge(batch);
+  if (!batch.known && checks()) askTheFridge(batch);
   if (first) draw();
   else {
     list.insertAdjacentHTML('beforeend', entries.map(lookingCard).join(''));
@@ -250,7 +250,7 @@ function piece(entry, { hash, page, count, kind = null, thumb, when }) {
   return { ...blankPiece(entry), hash, page, count, kind, thumb, ...when, kidId, ownKid: false, title: titleFrom(entry.stem, kidName(kidId)), ownTitle: false, story: '', error: '' };
 }
 
-// When it was made: from the file name as the import script reads it, else
+// When it was made: from the file name (./names.js), else
 // the day the photo was taken, else today. `from` says which.
 function guessWhen(entry, taken) {
   const found = dateIn(entry.stem);
@@ -536,7 +536,7 @@ function drawFoot() {
   $('#a-foot .a-buttons').hidden = batch.said?.kind === 'preview';
   const said = $('#a-said');
   const unticked = batch.pieces.filter((p) => p.state === 'new' && !p.include && p.kind !== 'blank').length;
-  const s = batch.said || (unticked && !batch.sending && importer() ? { kind: 'hint', text: `${unticked === 1 ? 'The unticked piece is' : `The ${unticked} unticked pieces are`} remembered as skipped, so the import script leaves ${unticked === 1 ? 'it' : 'them'} out too.` } : null);
+  const s = batch.said || (unticked && !batch.sending && checks() ? { kind: 'hint', text: `${unticked === 1 ? 'The unticked piece is' : `The ${unticked} unticked pieces are`} remembered as skipped, so Add art leaves ${unticked === 1 ? 'it' : 'them'} unticked next time.` } : null);
   said.hidden = !s;
   said.className = `a-said${s ? ` said-${s.kind}` : ''}`;
   said.innerHTML = s ? s.html || ctx.esc(s.text) : '';
@@ -672,18 +672,18 @@ async function finish(mine, { lost, todo }) {
   $('#a-submit').focus({ preventScroll: true });
 }
 
-// Pieces left unticked are remembered as skipped, as the survey's report
-// does, so the import script leaves them out too. Blank pages it leaves out
+// Pieces left unticked are remembered as skipped, so the next batch with
+// them starts them unticked, as "Skipped before". Blank pages it leaves out
 // by itself.
 async function rememberSkips(mine) {
-  if (!importer()) return;
+  if (!checks()) return;
   const add = mine.pieces.filter((p) => p.state === 'new' && !p.include && p.kind !== 'blank' && !p.remembered);
   if (!add.length) return;
   try {
     await ctx.api('/api/skipped', { method: 'POST', json: { add: add.map((p) => p.hash) } });
     for (const p of add) p.remembered = true;
   } catch {
-    // Not worth stopping for: the import script would offer them again, that's all.
+    // Not worth stopping for: they'd be offered again, that's all.
   }
 }
 
@@ -699,7 +699,7 @@ async function upload(p) {
       const lib = await pdfjs();
       const doc = await docFor(entry);
       copies = await copiesOf(await lib.render(doc, p.page, lib.DISPLAY));
-      // A page of a PDF of several pages goes up as a PDF of that page, as the import script sends it.
+      // A page of a PDF of several pages goes up as a PDF of that page, as the import script sent it.
       original = p.count > 1 ? new File([await lib.extract(doc, p.page)], `${entry.stem} p${p.page}.pdf`, { type: PDF }) : asType(entry);
     } else {
       copies = await copiesOf(await decode(entry.file));

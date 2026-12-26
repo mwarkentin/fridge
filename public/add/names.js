@@ -1,6 +1,7 @@
-// What a file's name says about a piece, guessed as scripts/fridge.py guesses
-// it: when it was made (its date_in) and its title (title_from), line for
-// line. tests/test_add_art.py runs both on the same names, so change them
+// What a file's name says about a piece, guessed as the retired import script
+// guessed it, as the tests pin down: when it was made (its date_in) and its
+// title (title_from), line for line. tests/test_add_art.py runs this and the
+// script's rules (tests/reference.py) on the same names, so change them
 // together.
 
 const NOT_TITLES = new Set(['scan', 'scanned', 'img', 'image', 'photo', 'dsc', 'pxl', 'untitled', 'copy', 'final', 'art', 'artwork', 'page', 'document', 'doc']);

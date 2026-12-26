@@ -1,5 +1,5 @@
-// When a photo was taken, from its Exif data, as scripts/fridge.py's
-// photo_date reads it: DateTimeOriginal, or else DateTime. JPEG, TIFF, PNG,
+// When a photo was taken, from its Exif data, as the retired import script's
+// photo_date read it (tests/test_add_art.py checks the two agree): DateTimeOriginal, or else DateTime. JPEG, TIFF, PNG,
 // WebP and (by looking for the Exif block) HEIC. 'YYYY-MM-DD', or null.
 
 const TAG_EXIF_IFD = 0x8769;

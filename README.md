@@ -15,8 +15,8 @@ old iPad on the counter. Only family can see it.
   said, medium, tags, favourite. It also holds the comments and stickers on
   each piece (see [Comments and stickers](#comments-and-stickers)).
 - **R2** holds three copies of each piece: the original, a screen-sized JPEG
-  and a thumbnail. The copies are made before upload, by the import script or
-  the page, so there's no paid image resizing.
+  and a thumbnail. The copies are made in the page before upload, so there's
+  no paid image resizing.
 - **Cloudflare Access** guards the address. Family members sign in with a
   code emailed to them; the kids' iPads sign in with addresses that deliver
   to a parent and stay signed in for a month. The Worker checks Access's
@@ -30,19 +30,15 @@ old iPad on the counter. Only family can see it.
   The one thing anyone can fetch is the app icons in `public/icons/`, since
   iOS fetches Home Screen icons without the sign-in. They're in this repo
   for anyone to see anyway.
-- **The import script** (`scripts/fridge.py`) reads a folder on your
-  computer, like the synced Dropbox folder, works out whose each piece is
-  and when it was made from the folder and file names, and uploads it. It
-  remembers files by their contents, so running it again adds only new ones.
-- **Add art**, on the page, is for parents on a phone or iPad, or any
-  computer without the import script. It takes several photos, scans and
-  PDFs at once, splits a PDF of several pages into a piece per page without
-  the blank ones, and guesses dates and titles from file names as the
-  import script does. You check a card for each piece before anything goes
-  up. It recognises pieces the same way as the import script, so neither
-  adds what the other already has. It offers only the kids you can add art
-  for (see [Families](#families)); a kid who's an artist uses it for their
-  own art.
+- **Add art**, on the page, is how art comes in, from a phone, an iPad or
+  a computer. It takes several photos, scans and PDFs at once, splits a PDF
+  of several pages into a piece per page without the blank ones, and
+  guesses dates and titles from file names. You check a card for each piece
+  before anything goes up. It remembers pieces by their contents, so adding
+  the same files again adds only new ones, including pieces brought in by
+  the retired import script. It offers only the kids you can add art for
+  (see [Families](#families)); a kid who's an artist uses it for their own
+  art.
 
 The bucket, database, sign-in, domain and deploy token are made by
 [mwarkentin/infra](https://github.com/mwarkentin/infra) (`fridge.tf`). This
@@ -70,7 +66,7 @@ else) as Actions secrets, and the Deploy workflow gives them to the Worker.
 
 - **The kids** are the ones `FAMILIES` lists. The Worker adds a kid it
   doesn't have yet, and copies over a changed birthday or spelling, the
-  next time the page or the import script loads the gallery. A kid renamed
+  next time the page loads the gallery. A kid renamed
   in the file keeps their art: they're matched by birthday when their old
   name is gone. A kid the file stops listing stays, with their art, in no
   family. Nothing else adds or changes kids, so there's no `add-kid`.
@@ -178,7 +174,7 @@ comments.
 
 - **New art**, from either family (or only the families you see), unless
   you put it up yourself. A day's
-  art by one person for one kid is one line, so an import of forty is one.
+  art by one person for one kid is one line, so a batch of forty is one.
 - **Stickers and comments on your art, or your kids' art**: a parent's kids
   are the ones they look after (their families', and kids in no family),
   and a kid's art is their own. A day's stickers from one person on one
@@ -267,7 +263,7 @@ Nonna see now?") without asking them to look.
   whose eyes you're looking through, with **Switch** and **Stop**.
 - **Nothing changes.** While it's on, the Worker refuses every change
   before anything else runs, and the page hides what would change things:
-  no comments, stickers, Add art, edits, favourites or the importer. So
+  no comments, stickers, Add art, edits or favourites. So
   nothing about them moves either: their last visit, what's new for them
   and what they've read stay as they were. Stopping is the one thing that
   goes through.
@@ -289,97 +285,33 @@ Nonna see now?") without asking them to look.
    that, every merge to `main` deploys). Then merge the infra change that
    adds the custom domain: it can only point at a Worker that exists.
 4. **The kids** come from infra's file (see [Families](#families)), so
-   they're on the fridge once it has deployed. To import scans, sign the
-   import script in, from a computer with this repo checked out and
-   [uv](https://docs.astral.sh/uv/) and cloudflared installed
-   (`brew install cloudflared`):
+   they're on the fridge once it has deployed.
 
-   ```sh
-   uv run scripts/fridge.py login
-   ```
+5. **Hang the art up** with **Add art** on the page, from a phone, an iPad
+   or a computer: choose photos, scans and PDFs, as many as you like, set
+   whose they are, check each piece's date and title, and press Add. They go
+   up one by one; if one fails, it says which and tries just those again.
 
-5. **Import the scans.** On a phone or iPad, use **Add art** on the page
-   instead: choose photos, scans and PDFs, as many as you like, set whose
-   they are, check each piece's date and title, and press Add. They go up
-   one by one; if one fails, it says which and tries just those again.
-   Pieces already on the fridge (from either way in) are left out, and
-   pieces you untick are remembered as skipped, as in the survey below.
-   With no date in a file's name, it uses the day the photo was taken, or
-   else today, and says so.
+   - A PDF of several pages, as a scanner makes from a stack of pieces,
+     becomes a piece per page, leaving out blank pages.
+   - When it was made comes from a date in the file name: `2024-05-29`,
+     `20240529`, `2024-05`, `May 2024` or `2024`. With none, it uses the
+     day the photo was taken, or else today, and says so.
+   - The title is the rest of the file name, without the kid's name (or a
+     short form of it of four letters or more, like Theo for Theodora) and
+     scanner words. In a name with a filing label, like `2024-05-29 Ada
+     Big-Hill Art Bundle rocket.pdf`, only what follows "Art Bundle" (or
+     "Bundle") is the title. Fix anything wrong afterwards with **Edit
+     details**.
+   - Pieces already on the fridge are left out, recognised by their
+     contents, so renaming a file doesn't fool it. Pieces you untick are
+     remembered as skipped, and start unticked the next time, as **Skipped
+     before**.
 
-   On a computer with this repo, survey a folder first. It works offline,
-   uploads nothing, and opens a report with a picture of every page, saying
-   which pages are blank, which look like art and which are plain
-   (documents, or pencil drawings). Each piece has a box to tick: pages
-   that look like art start ticked, plain and blank ones don't, and
-   clicking a picture opens the original. Press **Save my picks**, then
-   import with the file it saves (named after the folder's last three
-   names). The survey prints the exact command:
-
-   ```sh
-   uv run scripts/fridge.py survey ~/Dropbox/Kids\ Art --kid Ada
-   uv run scripts/fridge.py import ~/Dropbox/Kids\ Art --kid Ada --picks ~/Downloads/fridge-picks-….json --dry-run
-   uv run scripts/fridge.py import ~/Dropbox/Kids\ Art --kid Ada --picks ~/Downloads/fridge-picks-….json
-   ```
-
-   To skip typing the folders each time, save them once, each with its kid.
-   They're kept on your computer only (`fridge.py folders list` says
-   where), never in this repo. Then `survey` and `import` with no folder
-   work through all of them, with one report (a heading per folder) and one
-   picks file:
-
-   ```sh
-   uv run scripts/fridge.py folders add ~/Dropbox/Kids\ Art/Ada --kid Ada
-   uv run scripts/fridge.py folders add ~/Dropbox/School/Bo --kid Bo
-   uv run scripts/fridge.py survey
-   uv run scripts/fridge.py import --picks ~/Downloads/fridge-picks-saved-folders.json
-   ```
-
-   `folders list` shows them and `folders remove PATH` drops one. Naming a
-   folder still works as above, and a saved folder brings its kid.
-
-   Picks name pieces by their contents, so renaming or moving a file
-   doesn't lose its pick. Anything added to the folder after the survey is
-   skipped (or asked about, with `--ask`); survey again to pick it.
-
-   The fridge remembers both kinds of decision. What's imported is on the
-   fridge, and what you leave unticked (or answer "no" to with `--ask`) is
-   remembered as skipped, from any computer. So a later survey of the same
-   folder shows only what's new, with pieces already on the fridge and ones
-   skipped before under **Everything**, and a later import, picks or not,
-   leaves skipped pieces out. To import a skipped piece after all, tick it
-   in a survey's report (**Skipped before** lists them). `survey --offline`
-   doesn't ask the fridge, and shows everything as new.
-
-   Adding new art later is the same loop: scan it into its folder, survey
-   (you'll see just the new pieces), tick, save, import. Delete the picks
-   file once it's imported: the fridge doesn't need it, and the browser
-   would save the next one under another name, such as `… (1).json`.
-
-   A PDF of several pages, as a scanner makes from a stack of pieces,
-   becomes one piece per page, leaving out blank pages. `--first-page-only`
-   imports each PDF as one piece instead, its first page.
-
-   Whose a piece is comes from a folder (or failing that, file) name
-   matching a kid's name; `--kid NAME` covers a folder that's all one
-   kid's. With families set up, only your own family's kids (and kids in
-   no family) count, and the import says which files it leaves out because
-   they're another family's. When it was made comes from a date in the
-   file or folder name: `2024-05-29`, `20240529`, `2024-05`, `May 2024` or
-   `2024`. With none, it guesses the month from the photo's data or the
-   file's date, which is usually when it was scanned, and the dry run says
-   so. The title is the rest of the file name, without the kid's name (or a
-   short form of it of four letters or more, like Theo for Theodora) and
-   scanner words. In a name with a filing label, like `2024-05-29 Ada
-   Big-Hill Art Bundle rocket.pdf`, only what follows "Art Bundle" (or
-   "Bundle") is the title. Titles are set when a piece is imported, so
-   check them in the dry run. Fix anything wrong on the page afterwards
-   with **Edit details** (on your own family's kids' art).
-
-   For a folder that mixes art with other papers (a school folder with
-   report cards, say), add `--ask`: it shows each file and asks whether to
-   import it, with `o` to open it and look first. Enter means no, so nothing
-   goes up by accident.
+   The fridge used to have an import script too (`scripts/fridge.py`), for
+   Dropbox folders on a computer. It's retired, but Add art names pieces
+   exactly as it did, so everything it brought in is still recognised and
+   never comes in twice.
 
 6. **On each iPad:** open the fridge in Safari, sign in with the kid's
    address and type in the code that arrives in your email. If the kids use
@@ -419,7 +351,7 @@ Nonna see now?") without asking them to look.
 ```sh
 npm ci
 npm test                      # Worker tests, against local D1 and R2
-uv run --locked pytest        # import script tests
+uv run --locked pytest        # Add art against the retired import script's rules
 ```
 
 To run it locally, create `.dev.vars` (git ignores it) with
@@ -464,7 +396,6 @@ Then:
 ```sh
 npx wrangler d1 migrations apply fridge --local
 npm run dev
-uv run scripts/fridge.py --url http://localhost:8787 import path/to/some/pictures
 ```
 
 `DEV_EMAIL` counts only on localhost and is never deployed. To try the page

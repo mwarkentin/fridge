@@ -1,13 +1,10 @@
 [project]
 name = "fridge"
 version = "0"
-description = "The import script's dependencies, so its tests can run"
+description = "What tests/test_add_art.py needs to check Add art against the retired import script's rules"
 requires-python = ">=3.12"
-# The same pins as the header of scripts/fridge.py; tests/test_fridge.py
-# checks they match.
+# Pinned here and in uv.lock only.
 dependencies = [
-    "click==8.5.1",
-    "httpx==0.28.1",
     "pillow==13.0.0",
     "pillow-heif==1.8.1",
     "pypdfium2==5.15.2",
@@ -20,5 +17,5 @@ dev = ["pytest==9.2.0"]
 package = false
 
 [tool.pytest.ini_options]
-pythonpath = ["scripts"]
+pythonpath = ["tests"]
 testpaths = ["tests"]

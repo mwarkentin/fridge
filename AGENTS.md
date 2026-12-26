@@ -64,9 +64,11 @@ history on `main` is permanent.
   several photos, scans and PDFs at once, shows a card per piece to check,
   then uploads them one by one. `names.js`, `ids.js`, `pages.js` and
   `exif.js` guess dates and titles, name pieces (`source_hash`), find blank
-  pages and read photo dates exactly as `scripts/fridge.py` does, so neither
-  adds what the other already has. Change them together: `tests/test_add_art.py`
-  runs both on the same files.
+  pages and read photo dates as the retired import script did, as the tests
+  pin down, so pieces it brought in are still recognised and nothing is
+  added twice. Never change a fingerprint: pieces on the fridge carry them.
+  `tests/reference.py` keeps the script's rules, and `tests/test_add_art.py`
+  runs both on the same files; change them together.
 - `public/pdfjs/`: a pinned copy of pdf.js, for PDFs in Add art. See "pdf.js"
   below.
 - `preview/`: a public preview of the page for pull requests. `worker.js`
@@ -80,18 +82,17 @@ history on `main` is permanent.
   owner, and `?view=` is them viewing as one of its people, in place of the
   real Worker's cookie. `.github/workflows/preview.yml`
   deploys one per pull request and deletes it when the pull request closes.
-- `scripts/fridge.py`: the import script, a uv script run on a parent's
-  computer. It signs in with `cloudflared` as that parent.
 - `tests/`: `worker.test.js` runs the Worker against local D1 and R2
   (wrangler's `getPlatformProxy`) with Access tokens it signs itself, and an
   email binding that keeps what it's sent; `digest.test.js` checks the
   email's words and layout;
   `preview.test.js` checks the preview; `families.test.js` checks how the
   page groups, orders and colours the kids by family (`public/families.js`);
-  `add-art.test.js` checks Add art's modules and the copy of pdf.js;
-  `test_fridge.py` tests the import script; `test_add_art.py` runs Add art's
-  modules (in Node, through `browser_side.mjs`) and the script on the same
-  files and checks they agree.
+  `add-art.test.js` checks Add art's modules and the copy of pdf.js, and
+  pins the fingerprints to fixed values; `test_add_art.py` runs Add art's
+  modules (in Node, through `browser_side.mjs`) and the retired import
+  script's rules (`reference.py`, only what the checks need) on the same
+  generated files and checks they agree.
 
 ## Stay in this repo's lane
 
@@ -129,9 +130,9 @@ workers.dev only because they're a separate Worker with nothing real on it.
   change only the pieces they added. Moving a piece to another kid needs
   rights over both. The page mirrors the rules (`canAddFor` and
   `canChangePiece` in `app.js`) only to hide what the Worker would refuse;
-  the Worker decides. The importer's routes are for parents only.
-  Skips (`/api/skipped`) are fingerprints only, so any parent can record
-  them.
+  the Worker decides. Add art's checks of what's on the fridge already
+  (`/api/imported`, `/api/skipped`) are for parents only. Skips are
+  fingerprints only, so any parent can record them.
 - Who sees what: everyone sees every kid, except someone `SEES` lists, who
   sees only the kids in those families (not another family's, nor a kid in
   no family). Only people in no family can be limited: parents and kids
@@ -190,8 +191,8 @@ workers.dev only because they're a separate Worker with nothing real on it.
   (`/api/view-as`) goes to nobody else. The person viewed's `who` is the
   one they'd get signing in themselves (`viewedAs`), so every route and
   `canSee` treat it as theirs; never special-case it in a route. While
-  it's on, `readOnly` refuses every change before any route runs, and the
-  importer's routes, so nothing about the person viewed is written; the
+  it's on, `readOnly` refuses every change before any route runs, and Add
+  art's checks (`/api/imported`, `/api/skipped`), so nothing about the person viewed is written; the
   only change that goes through is stopping (`DELETE /api/view-as`). A
   new route that writes on a `GET` would break that: don't add one. The
   page hides what would change things (`VIEWING` in `app.js`), and
@@ -203,9 +204,9 @@ workers.dev only because they're a separate Worker with nothing real on it.
   deploy token, so it runs from main (`pull_request_target`) and copies a
   branch's `public/` and `preview/worker.js` as plain files. Never make it
   run a branch's code (`npm`, scripts, a build, the branch's config).
-- Pin everything: exact versions in `package.json`, `pyproject.toml` and
-  the script's header (a test checks the last two match), and commit SHAs
-  for actions. Dependabot proposes updates, except for pdf.js (below).
+- Pin everything: exact versions in `package.json` and `pyproject.toml`
+  (with `uv.lock`, and nowhere else: no inline script headers), and commit
+  SHAs for actions. Dependabot proposes updates, except for pdf.js (below).
 - Phone and iPad first: usable at 375px wide, inputs at 16px or larger, and
   light and dark themes.
 

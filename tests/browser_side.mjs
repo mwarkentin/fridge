@@ -1,5 +1,6 @@
 // The page's side of tests/test_add_art.py: what Add art's modules in
-// public/add/ make of the same files, names and pixels as the import script.
+// public/add/ make of the same files, names and pixels as the retired import
+// script's rules (tests/reference.py).
 // Reads a JSON request from the file named first, and writes the answers as
 // JSON to the file named second (pdf.js prints warnings on stdout in Node).
 //

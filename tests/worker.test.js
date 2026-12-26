@@ -534,7 +534,7 @@ test('a kid whoâ€™s an artist adds their own art, and changes only the pieces th
   assert.equal((await patch(OAK, own, { title: 'Ours too' })).status, 200);
   assert.equal((await patch(PINE, own, { title: 'Not ours' })).status, 403);
 
-  // The importer is for parents.
+  // Add art's checks are for parents.
   assert.equal((await fam('/api/imported', as(DEE))).status, 403);
   assert.equal((await fam('/api/skipped', { as: DEE, method: 'POST', json: { add: ['f'.repeat(64)] } })).status, 403);
 
@@ -1449,7 +1449,7 @@ test('someone who sees only some families changes nothing, and a piece they donâ
     assert.deepEqual(answers, [answers[0], answers[0], answers[0]], method);
   }
   assert.equal((await s('/api/pieces', { as: NONNA, method: 'POST', form: pieceForm({ kid_id: fk.Cy, made: '2025-09-01' }) })).status, 403);
-  // The importer's routes are parents', and parents see every family.
+  // Add art's checks (/api/imported, /api/skipped) are parents', and parents see every family.
   assert.equal((await s('/api/imported', { as: NONNA })).status, 403);
   assert.equal((await s('/api/skipped', { as: NONNA, method: 'POST', json: { add: ['e'.repeat(64)] } })).status, 403);
   for (const as of [PINE, OAK]) {
